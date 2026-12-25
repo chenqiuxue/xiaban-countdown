@@ -12,3 +12,5 @@ Icon?
 .idea/
 .vscode/
 *.xcuserstate
+# Windows 构建产物
+XiabanCountdown.exe

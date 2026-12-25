@@ -2,8 +2,8 @@ name: Build & Release
 
 on:
   push:
-    tags:
-      - "v*"
+    branches: [ main ]
+    tags: [ "v*" ]
   pull_request:
   workflow_dispatch:
 
@@ -11,7 +11,8 @@ permissions:
   contents: write
 
 jobs:
-  build:
+  build-macos:
+    name: Build macOS (universal)
     runs-on: macos-14
     steps:
       - uses: actions/checkout@v4
@@ -21,22 +22,57 @@ jobs:
 
       - name: Package zip
         run: |
-          ditto -c -k --sequesterRsrc --keepParent XiabanCountdown.app XiabanCountdown-universal.zip
-          shasum -a 256 XiabanCountdown-universal.zip | tee SHA256SUMS.txt
+          ditto -c -k --sequesterRsrc --keepParent XiabanCountdown.app XiabanCountdown-macos-universal.zip
+          shasum -a 256 XiabanCountdown-macos-universal.zip > SHA256SUMS-macos.txt
+          cat SHA256SUMS-macos.txt
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: XiabanCountdown-universal
+          name: XiabanCountdown-macos-universal
           path: |
-            XiabanCountdown-universal.zip
-            SHA256SUMS.txt
+            XiabanCountdown-macos-universal.zip
+            SHA256SUMS-macos.txt
 
       - name: Create GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            XiabanCountdown-universal.zip
-            SHA256SUMS.txt
+            XiabanCountdown-macos-universal.zip
+            SHA256SUMS-macos.txt
+          generate_release_notes: true
+
+  build-windows:
+    name: Build Windows (tray)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build exe with .NET Framework csc
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File build-windows.ps1
+
+      - name: Package zip
+        shell: powershell
+        run: |
+          Compress-Archive -Path XiabanCountdown.exe -DestinationPath XiabanCountdown-win.zip -Force
+          (Get-FileHash XiabanCountdown-win.zip -Algorithm SHA256).Hash.ToLower() + "  XiabanCountdown-win.zip" | Out-File -Encoding ascii SHA256SUMS-windows.txt
+          Get-Content SHA256SUMS-windows.txt
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: XiabanCountdown-win
+          path: |
+            XiabanCountdown-win.zip
+            SHA256SUMS-windows.txt
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            XiabanCountdown-win.zip
+            SHA256SUMS-windows.txt
           generate_release_notes: true

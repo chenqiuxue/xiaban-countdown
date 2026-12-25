@@ -1,0 +1,14 @@
+# macOS
+.DS_Store
+
+# 构建产物
+*.app/
+.build-arm64
+.build-x86_64
+*.zip
+Icon?
+
+# 编辑器
+.idea/
+.vscode/
+*.xcuserstate
